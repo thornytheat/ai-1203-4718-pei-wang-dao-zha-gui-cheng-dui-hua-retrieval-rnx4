@@ -1,0 +1,59 @@
+{
+  "scenario": "strategy_trial_integrated_drill",
+  "description": "同批试发并发演练脚本：09:20 东城样本 T-DC-04 被标注方撤回（依赖它的达标结论立即失效）；09:35 并发试发期间在用策略换版 v1.0.0->v1.1.0（旧对照隔离）；09:42 用同批标注对新版在用策略重跑对照；10:05 窗口关闭后裁决，南桥切换注入核验故障以验证召回/置信度门限整对回滚。",
+  "clock_now": "2026-12-04T10:05:00Z",
+  "switch_faults": {
+    "SUB-10KV-NANQIAO": {
+      "code": "POST_SWITCH_VERIFY_FAILED",
+      "message": "候选门限对发布后健康核验失败：召回得分下限与在线索引配置探针不一致，禁止带故障启用",
+      "fail_times": 1
+    }
+  },
+  "events": [
+    {
+      "type": "withdraw_sample",
+      "sample_id": "T-DC-04",
+      "at": "2026-12-04T09:20:00Z",
+      "reason": "标注复核撤回：该样本锚定的接地条款区间与现行标注规范不一致，标注员撤回并转入下一值班周期补标"
+    },
+    {
+      "type": "current_version_change",
+      "at": "2026-12-04T09:35:00Z",
+      "note": "并发试发遇到在用检索策略换版：v1.0.0 -> v1.1.0，语义/BM25 通道权重微调，召回门限 0.040 -> 0.045，置信度门限维持 0.42",
+      "strategy": {
+        "strategy_id": "grid_retrieval_policy",
+        "version": "v1.1.0",
+        "kind": "CURRENT",
+        "published_at": "2026-12-04T09:35:00Z",
+        "note": "试发进行中发布的在用策略换版",
+        "thresholds": {
+          "recall_threshold": 0.045,
+          "confidence_threshold": 0.42
+        },
+        "recall_policy": {
+          "bm25_k1": 1.4,
+          "bm25_b": 0.75,
+          "rrf_k": 45,
+          "weight_bm25": 0.42,
+          "weight_semantic": 0.38,
+          "weight_structural": 0.20,
+          "ips_clip_min": 0.22,
+          "ips_enabled": true,
+          "top_k": 5,
+          "min_recall_score": 0.045
+        },
+        "synthesis_policy": {
+          "calibration_temperature": 1.85,
+          "calibration_bias": -0.35,
+          "ood_energy_threshold": 0.58,
+          "ood_min_domain_overlap": 0.14,
+          "min_calibrated_confidence": 0.42
+        }
+      }
+    },
+    {
+      "type": "rerun_comparison",
+      "at": "2026-12-04T09:42:00Z"
+    }
+  ]
+}

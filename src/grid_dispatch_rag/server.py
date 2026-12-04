@@ -15,6 +15,11 @@ from grid_dispatch_rag.procedure_ver_index import (
     ProcedureVersion,
     StaleProcedureVersionError,
 )
+from grid_dispatch_rag.strategy_trial_release import (
+    SameBatchComparisonRunner,
+    TrialReleaseError,
+    run_inline_trial,
+)
 from grid_dispatch_rag.substation_acl_store import (
     AclRule,
     AclValidationError,
@@ -33,6 +38,8 @@ ROUTE_CATALOG: list[dict[str, str]] = [
     {"method": "POST", "path": "/api/sessions/ask", "summary": "执行多轮倒闸规程对话检索与重检"},
     {"method": "GET", "path": "/api/sessions/{session_id}/audit", "summary": "审计会话历史依据单现行状态"},
     {"method": "POST", "path": "/api/journal/export", "summary": "原子导出问答台账 JSON 快照"},
+    {"method": "POST", "path": "/api/strategy/trial/compare", "summary": "同批标注对照在用/候选策略并返回分站点指标"},
+    {"method": "POST", "path": "/api/strategy/trial/release", "summary": "执行样本撤回/换版/切换裁决并返回站点启用回执"},
 ]
 
 
@@ -207,10 +214,59 @@ class GridDispatchRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, manifest.to_dict())
                 return
 
+            if path == "/api/strategy/trial/compare":
+                batch_payload = body.get("batch")
+                if not isinstance(batch_payload, dict):
+                    raise ValueError("请求体必须包含 batch(JSON 对象)")
+                runner = SameBatchComparisonRunner(
+                    acl_store=pipe.acl_store,
+                    proc_index=pipe.proc_index,
+                )
+                from grid_dispatch_rag.strategy_trial_release.contracts import TrialBatch
+
+                trial_batch = TrialBatch.from_dict(batch_payload)
+                bundle = runner.compare(
+                    trial_batch,
+                    trial_batch.current_strategy,
+                    trial_batch.candidate_strategy,
+                )
+                self._send_json(HTTPStatus.OK, {"bundle": bundle.to_dict()})
+                return
+
+            if path == "/api/strategy/trial/release":
+                batch_payload = body.get("batch")
+                if not isinstance(batch_payload, dict):
+                    raise ValueError("请求体必须包含 batch(JSON 对象)")
+                runner = SameBatchComparisonRunner(
+                    acl_store=pipe.acl_store,
+                    proc_index=pipe.proc_index,
+                )
+                receipt = run_inline_trial(
+                    batch_payload,
+                    events_payload=body.get("events") if isinstance(body.get("events"), dict) else None,
+                    runner=runner,
+                    now=body.get("now"),
+                )
+                receipt_payload = receipt.to_dict()
+                filename = body.get("receipt_filename")
+                if filename:
+                    target = pipe.config.data_dir / Path(str(filename)).name
+                    receipt.write_atomic(target)
+                    receipt_payload["receipt_path"] = str(target)
+                self._send_json(HTTPStatus.OK, {"receipt": receipt_payload})
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"未找到路由: {path}"})
         except (StaleAclVersionError, StaleProcedureVersionError, EffectiveOverlapError) as exc:
             self._send_json(HTTPStatus.CONFLICT, {"error": str(exc)})
-        except (AclValidationError, ProcedureValidationError, KeyError, ValueError, json.JSONDecodeError) as exc:
+        except (
+            AclValidationError,
+            ProcedureValidationError,
+            TrialReleaseError,
+            KeyError,
+            ValueError,
+            json.JSONDecodeError,
+        ) as exc:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
 
 

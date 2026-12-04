@@ -9,6 +9,7 @@ from typing import Sequence
 from grid_dispatch_rag.config import load_runtime_config
 from grid_dispatch_rag.pipeline import GridDispatchRagPipeline
 from grid_dispatch_rag.server import create_server
+from grid_dispatch_rag.strategy_trial_release.drill import run_scripted_trial
 
 
 def _default_sample_dir() -> Path:
@@ -47,6 +48,17 @@ def build_parser() -> argparse.ArgumentParser:
     serve_cmd.add_argument("--host", default="0.0.0.0")
     serve_cmd.add_argument("--port", type=int, default=8000)
     serve_cmd.add_argument("--sample-dir", default=str(_default_sample_dir()))
+
+    trial_cmd = subparsers.add_parser(
+        "trial-release",
+        help="在现有检索评测上用同批标注对照在用/候选策略并产出站点启用回执",
+    )
+    trial_cmd.add_argument("--batch", required=True, help="策略试发同批标注批次 JSON 路径")
+    trial_cmd.add_argument("--events", default=None, help="撤回/换版/切换故障等演练事件脚本 JSON")
+    trial_cmd.add_argument("--receipt", default=None, help="回执 JSON 输出路径（默认 runtime_data/strategy_trial_receipt.json）")
+    trial_cmd.add_argument("--sample-dir", default=str(_default_sample_dir()), help="规程/权限样例目录")
+    trial_cmd.add_argument("--trial-db", default=None, help="试发专用 SQLite（默认 data_dir/trial_strategy_release.sqlite）")
+    trial_cmd.add_argument("--now", default=None, help="裁决时刻 ISO-8601（默认取事件 clock_now 或窗口关闭时刻）")
 
     return parser
 
@@ -90,6 +102,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         pipeline = GridDispatchRagPipeline(config=config)
         manifest = pipeline.journal.export_atomic_json(args.output, session_id=args.session_id)
         print(json.dumps(manifest.to_dict(), ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "trial-release":
+        receipt_path = args.receipt or str(config.data_dir / "strategy_trial_receipt.json")
+        trial_db = args.trial_db or str(config.data_dir / "trial_strategy_release.sqlite")
+        receipt = run_scripted_trial(
+            batch_path=args.batch,
+            events_path=args.events,
+            receipt_path=receipt_path,
+            sample_dir=args.sample_dir,
+            db_path=trial_db,
+            now=args.now,
+        )
+        print(json.dumps(receipt.to_dict(), ensure_ascii=False, indent=2))
         return 0
 
     if args.command == "serve":

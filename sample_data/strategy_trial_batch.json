@@ -1,0 +1,177 @@
+{
+  "schema_version": "strategy-trial-batch/v1",
+  "batch_id": "BATCH-TRIAL-20261204-01",
+  "description": "配网倒闸规程检索策略试发同批标注：东城/南桥/枢纽三站共 8 条标注，在用 v1.0.0 与候选 v1.2.0-candidate 必须使用同一批样本对照。",
+  "created_at": "2026-12-04T07:30:00Z",
+  "revision": 1,
+  "k": 5,
+  "acceptance": {
+    "min_mean_recall_at_k": 0.9,
+    "min_confidence_pass_rate": 0.8,
+    "min_samples_per_site": 2,
+    "min_recall_hit_rate": 0.0,
+    "require_non_inferiority": false,
+    "recall_tolerance": 0.0,
+    "confidence_tolerance": 0.0,
+    "k": 5
+  },
+  "window": {
+    "window_id": "WIN-20261204-DAY",
+    "duty_cycle": "DUTY-20261204-DAY",
+    "opens_at": "2026-12-04T08:00:00Z",
+    "closes_at": "2026-12-04T10:00:00Z",
+    "next_duty_cycle": "DUTY-20261204-NIGHT"
+  },
+  "current_strategy": {
+    "strategy_id": "grid_retrieval_policy",
+    "version": "v1.0.0",
+    "kind": "CURRENT",
+    "config_hash": "f351ef42f7115f73",
+    "published_at": "2026-11-20T00:00:00Z",
+    "note": "当前线上在用检索策略，参数与 configs/retrieval_policy.json 一致；召回门限 min_recall_score=0.04，置信度门限 min_calibrated_confidence=0.42。",
+    "thresholds": {
+      "recall_threshold": 0.04,
+      "confidence_threshold": 0.42
+    },
+    "recall_policy": {
+      "bm25_k1": 1.4,
+      "bm25_b": 0.75,
+      "rrf_k": 45,
+      "weight_bm25": 0.45,
+      "weight_semantic": 0.35,
+      "weight_structural": 0.20,
+      "ips_clip_min": 0.22,
+      "ips_enabled": true,
+      "top_k": 5,
+      "min_recall_score": 0.04
+    },
+    "synthesis_policy": {
+      "calibration_temperature": 1.85,
+      "calibration_bias": -0.35,
+      "ood_energy_threshold": 0.58,
+      "ood_min_domain_overlap": 0.14,
+      "min_calibrated_confidence": 0.42
+    }
+  },
+  "candidate_strategy": {
+    "strategy_id": "grid_retrieval_policy",
+    "version": "v1.2.0-candidate",
+    "kind": "CANDIDATE",
+    "published_at": "2026-12-03T18:00:00Z",
+    "note": "候选试发策略：下调 BM25 斜率、提高语义通道权重、收紧 IPS 裁剪下限、温度校准更陡；召回门限 0.035、置信度门限 0.40。",
+    "thresholds": {
+      "recall_threshold": 0.035,
+      "confidence_threshold": 0.40
+    },
+    "recall_policy": {
+      "bm25_k1": 1.2,
+      "bm25_b": 0.7,
+      "rrf_k": 40,
+      "weight_bm25": 0.40,
+      "weight_semantic": 0.40,
+      "weight_structural": 0.20,
+      "ips_clip_min": 0.25,
+      "ips_enabled": true,
+      "top_k": 5,
+      "min_recall_score": 0.035
+    },
+    "synthesis_policy": {
+      "calibration_temperature": 1.6,
+      "calibration_bias": -0.30,
+      "ood_energy_threshold": 0.58,
+      "ood_min_domain_overlap": 0.14,
+      "min_calibrated_confidence": 0.40
+    }
+  },
+  "site_requirements": [
+    {
+      "site_id": "SUB-35KV-DONGCHENG",
+      "required_sample_ids": ["T-DC-01", "T-DC-02", "T-DC-03", "T-DC-04"],
+      "note": "东城35kV站证据包：母线倒闸2条 + 接地2条，4 条齐全方可裁决。"
+    },
+    {
+      "site_id": "SUB-10KV-NANQIAO",
+      "required_sample_ids": ["T-NQ-01", "T-NQ-02"],
+      "note": "南桥10kV配电室证据包：204环网柜合环 2 条。"
+    },
+    {
+      "site_id": "SUB-110KV-SHUNING",
+      "required_sample_ids": ["T-SN-01", "T-SN-02"],
+      "note": "枢纽110kV中心站证据包：主变失压应急解列 2 条。"
+    }
+  ],
+  "samples": [
+    {
+      "sample_id": "T-DC-01",
+      "site_id": "SUB-35KV-DONGCHENG",
+      "operator_id": "OP-DONGCHENG-01",
+      "query": "东城35kV站10kV II段母线倒母线前，100母联断路器和备自投压板怎么操作？",
+      "as_of": "2026-12-04T08:30:00Z",
+      "relevant_clause_ids": ["CL-BUS-101-V2"],
+      "tags": ["BUS_TRANSFER", "BZT", "BUS_TIE_100"]
+    },
+    {
+      "sample_id": "T-DC-02",
+      "site_id": "SUB-35KV-DONGCHENG",
+      "operator_id": "OP-DONGCHENG-01",
+      "query": "10kV II段母线负荷全部倒换至I段母线后，电压互感器二次空气开关和母差保护如何处理？",
+      "as_of": "2026-12-04T08:35:00Z",
+      "relevant_clause_ids": ["CL-BUS-102-V2"],
+      "tags": ["BUS_TRANSFER", "PT_10KV", "PROTECTION"]
+    },
+    {
+      "sample_id": "T-DC-03",
+      "site_id": "SUB-35KV-DONGCHENG",
+      "operator_id": "OP-DONGCHENG-01",
+      "query": "112东城线转检修前，如何验电并装设临时接地线？",
+      "as_of": "2026-12-04T08:40:00Z",
+      "relevant_clause_ids": ["CL-GND-201-V12"],
+      "tags": ["GROUNDING", "FEEDER_112", "TESTER_10KV"]
+    },
+    {
+      "sample_id": "T-DC-04",
+      "site_id": "SUB-35KV-DONGCHENG",
+      "operator_id": "OP-DONGCHENG-01",
+      "query": "拆除临时接地线的顺序是什么？微机五防锁具系统如何核销钥匙状态？",
+      "as_of": "2026-12-04T08:45:00Z",
+      "relevant_clause_ids": ["CL-GND-202-V12"],
+      "tags": ["GROUNDING", "FIVE_PREVENTION", "GROUND_SWITCH"]
+    },
+    {
+      "sample_id": "T-NQ-01",
+      "site_id": "SUB-10KV-NANQIAO",
+      "operator_id": "OP-NANQIAO-03",
+      "query": "南桥配电室204环网柜断路器合环前，SF6气压表和两侧相序、电压差有什么要求？",
+      "as_of": "2026-12-04T08:50:00Z",
+      "relevant_clause_ids": ["CL-NQ-301-V1"],
+      "tags": ["BREAKER_SWITCH", "RING_MAIN_204", "SF6_GAUGE"]
+    },
+    {
+      "sample_id": "T-NQ-02",
+      "site_id": "SUB-10KV-NANQIAO",
+      "operator_id": "OP-NANQIAO-03",
+      "query": "204环网柜合环操作前核对SF6气压处于绿色正常区，并经配调确认相序一致电压差不超过5%。",
+      "as_of": "2026-12-04T08:55:00Z",
+      "relevant_clause_ids": ["CL-NQ-301-V1"],
+      "tags": ["BREAKER_SWITCH", "RING_MAIN_204", "SF6_GAUGE"]
+    },
+    {
+      "sample_id": "T-SN-01",
+      "site_id": "SUB-110KV-SHUNING",
+      "operator_id": "OP-CHIEF-09",
+      "query": "枢纽110kV中心站1号主变失压时，紧急解列1101断路器并投入低频减载闭锁压板的步骤和权限？",
+      "as_of": "2026-12-04T09:00:00Z",
+      "relevant_clause_ids": ["CL-SN-901-V3"],
+      "tags": ["EMERGENCY_ISLAND", "MAIN_XFMR_1", "BREAKER_1101"]
+    },
+    {
+      "sample_id": "T-SN-02",
+      "site_id": "SUB-110KV-SHUNING",
+      "operator_id": "OP-CHIEF-09",
+      "query": "110kV中心站主变失压应急解列时，能否未经地调许可自行合环倒送电？",
+      "as_of": "2026-12-04T09:05:00Z",
+      "relevant_clause_ids": ["CL-SN-901-V3"],
+      "tags": ["EMERGENCY_ISLAND", "ISLAND_RELAY", "MAIN_XFMR_1"]
+    }
+  ]
+}
